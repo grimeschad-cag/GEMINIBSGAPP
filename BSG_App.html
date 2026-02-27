@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beverage Service Group Eq Quote App</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and Babel for running the app standalone -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .drawer-transition { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 overflow-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        // Custom Icon Component using SVG paths (Prevents DOM errors)
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const icons = {
+                search: <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />,
+                mail: <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />,
+                plus: <path d="M12 4v16m8-8H4" />,
+                minus: <path d="M20 12H4" />,
+                shoppingCart: <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />,
+                trash: <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />,
+                x: <path d="M6 18L18 6M6 6l12 12" />,
+                check: <path d="M5 13l4 4L19 7" />,
+                grid: <path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z" />,
+                list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+                refresh: <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />,
+                alert: <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />,
+                chevronRight: <path d="M9 5l7 7-7 7" />,
+                user: <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />,
+                copy: <path d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+            };
+
+            return (
+                <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name]}
+                </svg>
+            );
+        };
+
+        // CUSTOM LOGO COMPONENT - Updated to pull from web
+        const Logo = ({ className = "w-12 h-12" }) => (
+            <div className={`flex items-center justify-center overflow-hidden ${className}`}>
+                <img 
+                    src="cropped-Beverage-Service-Group-2.png" 
+                    alt="Beverage Service Group" 
+                    className="max-w-full max-h-full object-contain"
+                    onError={(e) => {
+                        // If it can't find the local file, we try to assume it's on your website
+                        // You can replace the URL below with the actual web address of your logo
+                        e.target.src = "https://beverageservicegroup.com/wp-content/uploads/cropped-Beverage-Service-Group-2.png";
+                    }}
+                />
+            </div>
+        );
+
+        // DATA INTEGRATED FROM YOUR FILE
+        const EQUIPMENT_DATA = [
+            { id: 1, vendor: "Bunn-O-Matic Corporation", ronnocoId: "0700200900G", vendorId: "06100.0124", description: "Decanter Bunn Esy Pr", list: 71.77, tier10: 66.65, tier50: 58.31 },
+            { id: 2, vendor: "Bunn-O-Matic Corporation", ronnocoId: "0700201000G", vendorId: "06101.0124", description: "Ez-Pour Bunn Decaf", list: 71.77, tier10: 66.65, tier50: 58.31 },
+            { id: 3, vendor: "Bunn-O-Matic Corporation", ronnocoId: "0753204012G", vendorId: "39302", description: "Refillable Caddy Assy", list: 94.66, tier10: 87.90, tier50: 76.91 },
+            { id: 4, vendor: "Bunn-O-Matic Corporation", ronnocoId: "0750904020G", vendorId: "39600.0001", description: "Tea Disp Bunn Tdo-N-3.5", list: 168.00, tier10: 156.00, tier50: 136.50 },
+            { id: 5, vendor: "Bunn-O-Matic Corporation", ronnocoId: "0750604005G", vendorId: "12203.0010", description: "Rws1 Gpr Warmer Single", list: 179.31, tier10: 166.50, tier50: 145.69 },
+            { id: 6, vendor: "Franke Resupply Systems, Inc.", ronnocoId: "0774500141M", vendorId: "1561306", description: "Franke Water Filter System Kit V2", list: 555.16, tier10: 515.51, tier50: 451.07 },
+            { id: 7, vendor: "Franke Resupply Systems, Inc.", ronnocoId: "0774600076M", vendorId: "1561805", description: "Franke Modem Teltonika Iot Kit", list: 825.67, tier10: 766.70, tier50: 670.86 },
+            { id: 8, vendor: "Holiday House Dist.", ronnocoId: "0768509910M", vendorId: "Ptray18", description: "Dual Drip Tray 5\" X 18\"", list: 37.28, tier10: 34.62, tier50: 30.29 },
+            { id: 9, vendor: "Holiday House Dist.", ronnocoId: "0768509926M", vendorId: "PDT 75", description: "Single Drip Tray 5\" X 8\"", list: 7.90, tier10: 7.34, tier50: 6.42 },
+            { id: 10, vendor: "Seb Professional North America", ronnocoId: "0751111033E", vendorId: "1341950005", model: "Soul 2 Step", description: "Soul 12 2 Step 2 Grinders 30G Brew Unit", list: 19058.00, tier10: 17500.00, tier50: 16200.00 },
+            { id: 11, vendor: "Bunn-O-Matic Corporation", ronnocoId: "0750604006G", vendorId: "12204.0010", description: "Rws2 Gpr Warmer Twin", list: 298.50, tier10: 278.00, tier50: 242.00 },
+            { id: 12, vendor: "Bunn-O-Matic Corporation", ronnocoId: "0753204015G", vendorId: "43600.0001", description: "Dispenser Bunn 1.5 Gal Sh", list: 425.00, tier10: 395.00, tier50: 345.00 },
+            { id: 13, vendor: "Franke Resupply Systems, Inc.", ronnocoId: "0774500142M", vendorId: "1561310", description: "Franke Filter Cartridge Replacement", list: 185.00, tier10: 172.00, tier50: 150.00 },
+            { id: 14, vendor: "Holiday House Dist.", ronnocoId: "0768509930M", vendorId: "DripTray-LG", description: "Large Surface Drip Tray 12x12", list: 55.40, tier10: 51.50, tier50: 45.10 }
+        ];
+
+        const App = () => {
+            const [searchTerm, setSearchTerm] = useState('');
+            const [customerName, setCustomerName] = useState('');
+            const [selectedTier, setSelectedTier] = useState('list');
+            const [cart, setCart] = useState([]);
+            const [showCart, setShowCart] = useState(false);
+            const [copyFeedback, setCopyFeedback] = useState(false);
+            const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+            const getPrice = (item) => {
+                if (selectedTier === 'tier10') return item.tier10;
+                if (selectedTier === 'tier50') return item.tier50;
+                return item.list;
+            };
+
+            const getTierLabel = () => {
+                if (selectedTier === 'tier10') return '10-49 Units';
+                if (selectedTier === 'tier50') return '50+ Units';
+                return 'List Price';
+            };
+
+            const filteredItems = useMemo(() => {
+                const term = searchTerm.toLowerCase();
+                return EQUIPMENT_DATA.filter(item => 
+                    item.description.toLowerCase().includes(term) ||
+                    item.vendor.toLowerCase().includes(term) ||
+                    item.ronnocoId.toLowerCase().includes(term)
+                );
+            }, [searchTerm]);
+
+            const addToCart = (item) => {
+                setCart(prev => {
+                    const existing = prev.find(i => i.id === item.id);
+                    if (existing) return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
+                    return [...prev, { ...item, quantity: 1 }];
+                });
+            };
+
+            const updateQuantity = (itemId, delta) => {
+                setCart(prev => prev.map(i => i.id === itemId ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i));
+            };
+
+            const removeFromCart = (itemId) => setCart(prev => prev.filter(i => i.id !== itemId));
+
+            const clearApp = () => {
+                setCart([]);
+                setSearchTerm('');
+                setCustomerName('');
+                setShowCart(false);
+                setShowResetConfirm(false);
+            };
+
+            const cartTotal = cart.reduce((sum, item) => sum + (getPrice(item) * item.quantity), 0);
+
+            const mailData = useMemo(() => {
+                const lineBreak = "%0D%0A";
+                let emailBody = `BEVERAGE SERVICE GROUP QUOTE${customerName ? ` FOR ${customerName.toUpperCase()}` : ''}${lineBreak}`;
+                emailBody += `TIER: ${getTierLabel().toUpperCase()}${lineBreak}${lineBreak}`;
+                
+                let plainBody = `BEVERAGE SERVICE GROUP QUOTE${customerName ? ` FOR ${customerName.toUpperCase()}` : ''}\n`;
+                plainBody += `TIER: ${getTierLabel().toUpperCase()}\n\n`;
+                
+                cart.forEach(item => {
+                    const price = getPrice(item).toFixed(2);
+                    const subtotal = (getPrice(item) * item.quantity).toFixed(2);
+                    emailBody += `${item.description}${lineBreak}Qty: ${item.quantity} | Unit: $${price} | Total: $${subtotal}${lineBreak}Item ID: ${item.ronnocoId}${lineBreak}---${lineBreak}`;
+                    plainBody += `${item.description}\nQty: ${item.quantity} | Unit: $${price} | Total: $${subtotal}\nItem ID: ${item.ronnocoId}\n---\n`;
+                });
+                
+                emailBody += `${lineBreak}GRAND TOTAL: $${cartTotal.toLocaleString(undefined, {minimumFractionDigits: 2})}${lineBreak}${lineBreak}Generated via BSG Standalone App`;
+                plainBody += `\nGRAND TOTAL: $${cartTotal.toLocaleString(undefined, {minimumFractionDigits: 2})}\n\nGenerated via BSG Standalone App`;
+                
+                // EXACT SUBJECT LINE REQUESTED
+                const subject = customerName 
+                    ? `BEVERAGE SERVICE GROUP QUOTE FOR ${customerName.toUpperCase()}`
+                    : `BEVERAGE SERVICE GROUP QUOTE`;
+                
+                return {
+                    mailto: `mailto:?subject=${encodeURIComponent(subject)}&body=${emailBody}`,
+                    plain: plainBody,
+                    isTooLong: emailBody.length > 1800
+                };
+            }, [cart, selectedTier, cartTotal, customerName]);
+
+            const handleCopy = () => {
+                const textArea = document.createElement("textarea");
+                textArea.value = mailData.plain;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    setCopyFeedback(true);
+                    setTimeout(() => setCopyFeedback(false), 2000);
+                } catch (err) {}
+                document.body.removeChild(textArea);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col md:flex-row overflow-hidden select-none">
+                    
+                    {/* Sidebar - Desktop */}
+                    <aside className="hidden md:flex flex-col w-80 bg-slate-900 text-white p-6 shadow-2xl z-30">
+                        <div className="mb-10 flex flex-col items-center">
+                            <Logo className="w-full h-14" />
+                            <p className="text-[10px] font-black tracking-[0.3em] text-slate-500 uppercase mt-4">Eq Quote Manager</p>
+                        </div>
+
+                        <nav className="flex-1 space-y-8">
+                            <div>
+                                <label className="text-[10px] uppercase font-bold text-slate-500 tracking-widest mb-4 block px-1">Pricing Tier</label>
+                                <div className="space-y-3">
+                                    {['list', 'tier10', 'tier50'].map(t => (
+                                        <button 
+                                            key={t}
+                                            onClick={() => setSelectedTier(t)}
+                                            className={`w-full text-left px-5 py-4 rounded-2xl text-sm font-bold transition-all flex items-center justify-between border-2 ${selectedTier === t ? 'bg-blue-600 text-white shadow-xl border-blue-400 scale-105' : 'bg-slate-800 text-slate-400 hover:bg-slate-750 border-transparent'}`}
+                                        >
+                                            {t === 'list' ? 'Standard List' : t === 'tier10' ? '10-49 Units' : '50+ Units'}
+                                            {selectedTier === t && <Icon name="check" size={16} />}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="p-6 bg-slate-800 rounded-[32px] border border-slate-700 shadow-inner">
+                                <h4 className="text-[10px] font-bold text-slate-500 mb-2 uppercase tracking-widest">Active Total</h4>
+                                <p className="text-3xl font-black text-white">${cartTotal.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
+                                <p className="text-[11px] text-slate-400 mt-2 uppercase font-bold tracking-wider">{cart.length} unique items</p>
+                                {cart.length > 0 && (
+                                    <button onClick={() => setShowCart(true)} className="w-full mt-6 bg-blue-500 py-4 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-blue-400 transition-all shadow-xl shadow-blue-900/40 active:scale-95">
+                                        View Quote Summary
+                                    </button>
+                                )}
+                            </div>
+
+                            {cart.length > 0 && (
+                                <button onClick={() => setShowResetConfirm(true)} className="w-full flex items-center justify-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-red-400 transition-colors">
+                                    <Icon name="refresh" size={14} /> Clear Application
+                                </button>
+                            )}
+                        </nav>
+                    </aside>
+
+                    {/* Main Area */}
+                    <div className="flex-1 flex flex-col h-screen overflow-hidden relative">
+                        <header className="bg-white border-b border-slate-200 px-4 md:px-8 py-5 z-20 shadow-sm">
+                            <div className="max-w-6xl mx-auto space-y-6">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-4">
+                                        <Logo className="w-48 h-10 md:hidden" />
+                                        <div className="hidden md:block">
+                                            <h1 className="font-black text-slate-900 text-lg tracking-tight uppercase leading-none">Beverage Service Group</h1>
+                                            <p className="text-[10px] font-bold text-blue-600 uppercase tracking-[0.2em] mt-1 text-left">Internal Quote System</p>
+                                        </div>
+                                    </div>
+                                    <div className="md:hidden flex items-center gap-3">
+                                        <button onClick={() => setShowCart(true)} className="relative p-4 bg-slate-100 rounded-2xl text-slate-700 active:bg-slate-200 shadow-sm transition-all">
+                                            <Icon name="shoppingCart" size={26} />
+                                            {cart.length > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-6 h-6 rounded-full flex items-center justify-center font-black border-2 border-white shadow-lg">{cart.length}</span>}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* EXTRA LONG SEARCH BAR FOR MOBILE */}
+                                <div className="relative w-full">
+                                    <Icon name="search" className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400" size={32} />
+                                    <input 
+                                        type="text"
+                                        placeholder="Search description, manufacturer, or item #"
+                                        className="w-full bg-slate-50 border-2 border-slate-100 rounded-[30px] py-6 md:py-9 pl-16 pr-8 text-2xl md:text-3xl font-medium focus:outline-none focus:border-blue-500 transition-all shadow-sm placeholder:text-slate-300"
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                        </header>
+
+                        <main className="flex-1 overflow-y-auto p-4 md:p-10 bg-slate-50/40">
+                            <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
+                                {filteredItems.map(item => {
+                                    const inCart = cart.find(i => i.id === item.id);
+                                    return (
+                                        <div key={item.id} className="bg-white border border-slate-200 shadow-md hover:shadow-2xl rounded-[44px] p-8 flex flex-col justify-between transition-all active:scale-[0.98] group border-b-4 border-b-slate-200 hover:border-b-blue-600">
+                                            <div>
+                                                <div className="flex items-center gap-2 mb-4">
+                                                    <span className="text-[10px] font-black bg-blue-50 text-blue-700 px-3 py-1.5 rounded-full border border-blue-100 uppercase tracking-widest">{item.vendor.split(' ')[0]}</span>
+                                                    <span className="text-[10px] text-slate-400 font-bold font-mono tracking-wider ml-auto">ID: {item.ronnocoId}</span>
+                                                </div>
+                                                <h3 className="font-bold text-slate-800 text-lg leading-tight mb-8 line-clamp-3 group-hover:text-blue-900 transition-colors uppercase">{item.description}</h3>
+                                                <div className="text-4xl font-black text-slate-900 mb-8 tracking-tighter">
+                                                    ${getPrice(item).toLocaleString(undefined, {minimumFractionDigits: 2})}
+                                                </div>
+                                            </div>
+                                            <div className="w-full">
+                                                {inCart ? (
+                                                    <div className="flex items-center justify-between bg-blue-50 rounded-[28px] p-2 border border-blue-200 shadow-inner">
+                                                        <button onClick={() => updateQuantity(item.id, -1)} className="p-4 text-blue-600 hover:bg-white rounded-[20px] transition-all shadow-sm active:scale-90"><Icon name="minus" size={32} /></button>
+                                                        <span className="font-black text-blue-900 text-4xl">{inCart.quantity}</span>
+                                                        <button onClick={() => updateQuantity(item.id, 1)} className="p-4 text-blue-600 hover:bg-white rounded-[20px] transition-all shadow-sm active:scale-90"><Icon name="plus" size={32} /></button>
+                                                    </div>
+                                                ) : (
+                                                    <button onClick={() => addToCart(item)} className="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white font-black py-7 rounded-[32px] text-base uppercase tracking-widest transition-all shadow-lg active:scale-95 shadow-blue-200">
+                                                        <Icon name="plus" size={24} /> Add to Quote
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </main>
+                    </div>
+
+                    {/* Review Drawer */}
+                    {showCart && (
+                        <div className="fixed inset-0 z-50 flex justify-end">
+                            <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setShowCart(false)} />
+                            <div className="relative w-full max-w-lg bg-white h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 overflow-hidden">
+                                <header className="p-8 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
+                                    <div>
+                                        <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight leading-none">Quote Summary</h2>
+                                        <p className="text-sm text-blue-600 font-bold uppercase tracking-[0.2em] mt-2">{getTierLabel()}</p>
+                                    </div>
+                                    <button onClick={() => setShowCart(false)} className="p-4 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors"><Icon name="x" size={40} /></button>
+                                </header>
+                                
+                                <div className="flex-1 overflow-y-auto p-8 space-y-12 hide-scrollbar">
+                                    {/* CUSTOMER NAME FIELD */}
+                                    <div className="bg-blue-50/50 p-8 rounded-[44px] border-2 border-blue-100 space-y-4 shadow-sm">
+                                        <div className="flex items-center gap-2 text-blue-700 font-black uppercase tracking-widest text-[10px]">
+                                            <Icon name="user" size={14} /> CUSTOMER QUOTE FOR:
+                                        </div>
+                                        <input 
+                                            type="text"
+                                            placeholder="Enter customer name (e.g. Chad's Mini Mart)"
+                                            className="w-full bg-white border-2 border-blue-200 rounded-3xl py-6 px-7 text-2xl font-black focus:outline-none focus:border-blue-500 transition-all shadow-inner placeholder:text-slate-300 text-slate-900"
+                                            value={customerName}
+                                            onChange={(e) => setCustomerName(e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-8">
+                                        {cart.map(item => (
+                                            <div key={item.id} className="flex gap-4 border-b border-slate-50 pb-10 last:border-0">
+                                                <div className="flex-1">
+                                                    <h4 className="font-bold text-slate-800 text-xl leading-tight uppercase">{item.description}</h4>
+                                                    <p className="text-[11px] text-slate-400 mt-2 font-black uppercase tracking-[0.1em]">ID: {item.ronnocoId}</p>
+                                                    <div className="flex items-center gap-8 mt-8">
+                                                        <div className="flex items-center gap-5 bg-slate-50 border border-slate-200 rounded-[22px] p-2 shadow-inner">
+                                                            <button onClick={() => updateQuantity(item.id, -1)} className="p-3 text-slate-600 hover:text-blue-600 transition-colors"><Icon name="minus" size={24} /></button>
+                                                            <span className="text-2xl font-black w-8 text-center">{item.quantity}</span>
+                                                            <button onClick={() => updateQuantity(item.id, 1)} className="p-3 text-slate-600 hover:text-blue-600 transition-colors"><Icon name="plus" size={24} /></button>
+                                                        </div>
+                                                        <button onClick={() => removeFromCart(item.id)} className="text-xs font-black text-red-400 hover:text-red-500 uppercase tracking-widest">Remove</button>
+                                                    </div>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="font-black text-slate-900 text-3xl tracking-tighter">${(getPrice(item) * item.quantity).toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
+                                                    <p className="text-[11px] text-slate-400 font-bold mt-2 tracking-widest uppercase">${getPrice(item).toFixed(2)} / unit</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                
+                                <footer className="p-10 border-t border-slate-100 bg-slate-50 space-y-8 shadow-[0_-25px_50px_rgba(0,0,0,0.08)]">
+                                    <div className="flex items-center justify-between px-2">
+                                        <span className="text-slate-500 font-black uppercase tracking-widest text-xs">Total Amount</span>
+                                        <span className="text-5xl font-black text-slate-900 tracking-tighter">${cartTotal.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <button onClick={handleCopy} className={`flex items-center justify-center gap-4 py-8 rounded-[36px] font-black text-xs uppercase tracking-[0.2em] border-2 transition-all ${copyFeedback ? 'bg-green-50 border-green-500 text-green-600' : 'bg-white border-slate-300 text-slate-600 active:bg-slate-200'}`}>
+                                            <Icon name={copyFeedback ? "check" : "copy"} size={28} /> {copyFeedback ? 'Copied' : 'Copy'}
+                                        </button>
+                                        
+                                        <a 
+                                            href={mailData.mailto}
+                                            onClick={(e) => {
+                                                if(mailData.isTooLong) {
+                                                    e.preventDefault();
+                                                    handleCopy();
+                                                    alert("Quote size exceeds email limits. The text has been COPIED to your clipboard - please paste it into an email manually.");
+                                                }
+                                            }}
+                                            className="bg-blue-600 text-white flex items-center justify-center gap-4 py-8 rounded-[36px] font-black text-xs uppercase tracking-[0.2em] shadow-2xl active:scale-95 transition-all shadow-blue-300 text-center"
+                                        >
+                                            <Icon name="mail" size={28} /> Email Quote
+                                        </a>
+                                    </div>
+                                    
+                                    <button onClick={() => setShowResetConfirm(true)} className="w-full text-xs text-slate-400 font-black uppercase tracking-[0.3em] flex items-center justify-center gap-2 py-4 hover:text-red-500 transition-colors border-t border-slate-200 pt-8">
+                                        <Icon name="trash" size={18} /> Clear Session & Start Fresh
+                                    </button>
+                                </footer>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Reset Modal */}
+                    {showResetConfirm && (
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-8 backdrop-blur-md">
+                            <div className="absolute inset-0 bg-slate-900/80" onClick={() => setShowResetConfirm(false)} />
+                            <div className="relative bg-white rounded-[70px] p-20 max-w-lg w-full shadow-2xl text-center animate-in zoom-in-95 duration-200">
+                                <Icon name="alert" size={64} className="text-red-500 mx-auto mb-10" />
+                                <h3 className="text-4xl font-black text-slate-900 mb-6 uppercase tracking-tight leading-none">Reset Everything?</h3>
+                                <p className="text-slate-500 text-xl mb-14 leading-relaxed font-medium">This will clear all items and the customer name.</p>
+                                <div className="space-y-6">
+                                    <button onClick={clearApp} className="w-full bg-red-500 hover:bg-red-600 text-white font-black uppercase tracking-[0.2em] py-10 rounded-[44px] active:scale-95 shadow-2xl shadow-red-200 transition-all text-base">Yes, Clear All</button>
+                                    <button onClick={() => setShowResetConfirm(false)} className="w-full bg-slate-100 text-slate-500 font-black uppercase tracking-[0.2em] py-10 rounded-[44px]">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
